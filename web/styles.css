@@ -24,9 +24,11 @@
 .scorecard-wrap .row-meta{margin-top:2px}
 .scorecard-wrap .scorecard-assignees{max-width:200px;overflow-x:scroll;white-space:nowrap;scrollbar-width:thin}
 .scorecard-wrap .scorecard-assignees::-webkit-scrollbar{height:5px}
-.scorecard-wrap .owner{display:inline-flex;gap:4px;font-size:11px}
+.scorecard-wrap .owner{display:inline-flex;gap:4px;font-size:11px;font-weight:400}
+.scorecard-wrap .owner.primary{font-weight:700}
 .scorecard-wrap .avatar{width:20px;height:20px;font-size:9px}
-.scorecard-wrap .value-input{width:72px;padding:4px;border-radius:2px}
+.scorecard-wrap .value-input{width:72px;padding:4px;border-radius:2px;appearance:textfield;-moz-appearance:textfield}
+.scorecard-wrap .value-input::-webkit-inner-spin-button,.scorecard-wrap .value-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .scorecard-wrap .flex{gap:2px}
 .scorecard-wrap .btn.small{padding:4px 6px;min-height:26px}
 .scorecard-wrap .icon-btn{padding:4px 5px}
