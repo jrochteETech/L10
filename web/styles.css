@@ -16,6 +16,22 @@
 .my-work-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.my-work-grid .list-row{align-items:flex-start}.my-work-grid .list-row>.grow{padding-top:5px}.my-work-grid .list-row>.btn{margin-left:auto;flex-shrink:0}@media(max-width:760px){.my-work-grid{grid-template-columns:1fr}.my-work-grid .list-row{flex-wrap:wrap}.my-work-grid .list-row>.btn{margin-left:42px}}
 .my-work-team-tag{display:inline-flex;margin-top:8px;padding:4px 7px;border-radius:5px;background:#edf4fb;color:#285b9b;font-size:10px;font-weight:700}
 [data-environment="dev"]{--green:#b42318;--lime:#ffbf47;--soft:#fff0d6;--bg:#fff8ed;--line:#ead9c5}
+.scorecard-wrap table{font-size:12px}
+.scorecard-wrap th,.scorecard-wrap td{padding:4px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.scorecard-wrap th:last-child,.scorecard-wrap td:last-child{border-right:0}
+.scorecard-wrap th{padding-top:8px;padding-bottom:8px;letter-spacing:.3px}
+.scorecard-wrap .table-title{min-width:160px}
+.scorecard-wrap .row-meta{margin-top:2px}
+.scorecard-wrap .scorecard-assignees{max-width:200px;overflow-x:scroll;white-space:nowrap;scrollbar-width:thin}
+.scorecard-wrap .scorecard-assignees::-webkit-scrollbar{height:5px}
+.scorecard-wrap .owner{display:inline-flex;gap:4px;font-size:11px}
+.scorecard-wrap .avatar{width:20px;height:20px;font-size:9px}
+.scorecard-wrap .value-input{width:72px;padding:4px;border-radius:2px}
+.scorecard-wrap .flex{gap:2px}
+.scorecard-wrap .btn.small{padding:4px 6px;min-height:26px}
+.scorecard-wrap .icon-btn{padding:4px 5px}
+.scorecard-wrap .pill{padding:3px 5px;border-radius:2px}
+@media print{.scorecard-wrap .scorecard-assignees{max-width:none;overflow:visible;white-space:normal}}
 [data-environment="dev"] .sidebar,[data-environment="dev"] .login{background:#7c2d12}
 [data-environment="dev"] .nav a:hover{background:#963a1b}
 [data-environment="dev"] .nav a.active{background:#963a1b;color:#fff}
