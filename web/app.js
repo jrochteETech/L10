@@ -213,10 +213,10 @@ function renderMyWork() {
 function scorecardTable(metrics = state.metrics, editable = true, members = state.members, weekList = weeks()) {
   if (!metrics.length) return empty('Know your numbers','Add the weekly measurables that tell you whether the business is on track.',editable?action('add-metric','Add a measurable'):'');
   const table='scorecard', values={name:m=>m.name,goal:m=>m.goal,...Object.fromEntries(weekList.map(w=>[w,m=>m.values[w]??Number.NEGATIVE_INFINITY]))}, rows=sortedRows(metrics,table,values);
-  return `<div class="table-wrap scorecard-wrap"><table><thead><tr>${sortableHeader(table,'name','Measurable / assignees')}${sortableHeader(table,'goal','Weekly goal')}${weekList.map((w,i)=>sortableHeader(table,w,shortDate(w),i===weekList.length-1?'week-current':'')).join('')}${editable?'<th>Actions</th>':''}</tr></thead><tbody>${rows.map(m=>`<tr><td class="table-title">${esc(m.name)}<div class="row-meta scorecard-assignees" tabindex="0" role="region" aria-label="Assignees for ${esc(m.name)}" title="Scroll to see all assignees">${assignmentHTML(m,members,true)}</div></td><td>${m.direction==='gte'?'≥':'≤'} ${esc(m.goal)} ${esc(m.unit)}</td>${weekList.map(w=>{const value=m.values[w]; return `<td>${editable?`<input type="number" step="any" class="value-input ${value===undefined?'':isOnTrack(m,value)?'good':'bad'}" data-metric="${esc(m.id)}" data-week="${w}" value="${value===undefined?'':esc(value)}" aria-label="${esc(m.name)} week of ${shortDate(w)}" placeholder="—">`:value===undefined?'—':pill(`${value} ${m.unit}`,isOnTrack(m,value)?'':'red')}</td>`;}).join('')}${editable?`<td><div class="flex">${action('metric-issue','→ IDS',m.id)}${editButtons('metric',m.id)}</div></td>`:''}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-wrap scorecard-wrap"><table><thead><tr>${sortableHeader(table,'name','Measurable / assignees')}${sortableHeader(table,'goal','Weekly goal')}${weekList.map((w,i)=>sortableHeader(table,w,shortDate(w),i===weekList.length-1?'week-current':'')).join('')}${editable?'<th>Actions</th>':''}</tr></thead><tbody>${rows.map((m,index)=>`<tr><td class="table-title">${esc(m.name)}<div class="row-meta scorecard-assignees" tabindex="0" role="region" aria-label="Assignees for ${esc(m.name)}" title="Scroll to see all assignees">${assignmentHTML(m,members,true)}</div></td><td>${m.direction==='gte'?'≥':'≤'} ${esc(m.goal)} ${esc(m.unit)}</td>${weekList.map(w=>{const value=m.values[w]; return `<td>${editable?`<input type="number" step="any" class="value-input ${value===undefined?'':isOnTrack(m,value)?'good':'bad'}" data-metric="${esc(m.id)}" data-week="${w}" value="${value===undefined?'':esc(value)}" aria-label="${esc(m.name)} week of ${shortDate(w)}" placeholder="—">`:value===undefined?'—':pill(`${value} ${m.unit}`,isOnTrack(m,value)?'':'red')}</td>`;}).join('')}${editable?`<td><div class="flex"><button class="icon-btn" data-action="order-metric-up" data-id="${esc(m.id)}" aria-label="Move ${esc(m.name)} up" title="Move up" ${tableSorts[table] || index===0?'disabled':''}>↑</button><button class="icon-btn" data-action="order-metric-down" data-id="${esc(m.id)}" aria-label="Move ${esc(m.name)} down" title="Move down" ${tableSorts[table] || index===rows.length-1?'disabled':''}>↓</button>${action('metric-issue','→ IDS',m.id)}${editButtons('metric',m.id)}</div></td>`:''}</tr>`).join('')}</tbody></table></div>`;
 }
 function renderScorecard(embedded = false) {
-  return `${embedded?'':header('Scorecard','A weekly pulse on your business. Report the numbers, then move on.',action('add-metric','+ Add measurable','',''))}<section class="card"><div class="card-head"><h2>Weekly measurables</h2>${embedded?action('add-metric','+ Add measurable'):pill(`Week of ${shortDate(currentWeek())}`,'gray')}</div>${scorecardTable()}</section><p class="hint">Weeks begin on Monday. The primary owner is shown in bold. Enter this week’s actuals directly in the table; changes save when you leave the field. Green meets the goal, red needs attention. Use “→ IDS” to create an issue.</p>`;
+  return `${embedded?'':header('Scorecard','A weekly pulse on your business. Report the numbers, then move on.',action('add-metric','+ Add measurable','',''))}<section class="card"><div class="card-head"><h2>Weekly measurables</h2><div class="flex">${tableSorts.scorecard?action('scorecard-manual-order','Manual order'):''}${embedded?action('add-metric','+ Add measurable'):pill(`Week of ${shortDate(currentWeek())}`,'gray')}</div></div>${scorecardTable()}</section><p class="hint">Use ↑ and ↓ to save a manual order for this team. Column sorting is temporary; select Manual order to rearrange again. Weeks begin on Monday. The primary owner is shown in bold. Enter this week’s actuals directly in the table; changes save when you leave the field. Green meets the goal, red needs attention. Use “→ IDS” to create an issue.</p>`;
 }
 
 function rocksTable(rocks = state.rocks, editable = true, members = state.members) {
@@ -327,7 +327,7 @@ async function loadWorkspace(preferred) {
 }
 async function switchTeam(teamID) {
   const captured=captureDrafts();if(state && Object.keys(captured.drafts).length){const ok=await mutate(next=>applyDrafts(next,captured),'');if(!ok)return;}
-  await saveQueue;await loadWorkspace(teamID);selectedIssue='';selectedHistory='';search='';filter='open';render();
+  await saveQueue;const previousTeam=state?.id;await loadWorkspace(teamID);if(state?.id!==previousTeam)delete tableSorts.scorecard;selectedIssue='';selectedHistory='';search='';filter='open';render();
 }
 async function editMyWorkItem(teamID, itemType, itemID) {
   await saveQueue;
@@ -437,6 +437,20 @@ function deleteItem(type,itemID) {
   },'Item removed'),'Delete');
 }
 
+async function orderMetric(itemID,direction) {
+  const teamID=state.id;
+  const ok=await mutate(next=>{
+    const index=next.metrics.findIndex(metric=>metric.id===itemID), target=index+direction;
+    if(index<0 || target<0 || target>=next.metrics.length)throw new Error('Unable to move this measurable. Refresh and try again.');
+    [next.metrics[index],next.metrics[target]]=[next.metrics[target],next.metrics[index]];
+  },'Measurable order saved');
+  if(ok && state?.id===teamID) {
+    const row=$(`[data-action="order-metric-${direction<0?'up':'down'}"][data-id="${CSS.escape(itemID)}"]`)?.closest('tr');
+    const button=row?.querySelector(`[data-action="order-metric-${direction<0?'up':'down'}"]:not(:disabled)`) || row?.querySelector('[data-action^="order-metric-"]:not(:disabled)');
+    button?.focus();
+  }
+}
+
 async function startMeeting() {
   if(activeMeeting()) { location.hash='meeting'; render(); return; }
   const ok=await mutate(next=>{
@@ -507,6 +521,9 @@ function finishMeeting() {
 
 const handlers = {
   'start-meeting':startMeeting, resume:()=>{location.hash='meeting';render();},
+  'scorecard-manual-order':()=>{delete tableSorts.scorecard;render();},
+  'order-metric-up':item=>orderMetric(item,-1),
+  'order-metric-down':item=>orderMetric(item,1),
   'edit-my-work':item=>{
     const button=[...document.querySelectorAll('[data-action="edit-my-work"]')].find(element=>element.dataset.id===item);
     if(!button)return;

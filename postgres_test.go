@@ -143,6 +143,44 @@ func TestPostgresImportRoundTripAndReplacement(t *testing.T) {
 	}
 }
 
+func TestPostgresPersistsMetricOrderPerTeam(t *testing.T) {
+	s, databaseURL := testStore(t)
+	db := backupFixture(t)
+	db.Teams[0].Metrics = append(db.Teams[0].Metrics, Metric{
+		ID: "metric-2", Name: "Orders", Direction: "gte", Values: map[string]float64{},
+	})
+	second := newTeam("Operations")
+	second.ID = "team-2"
+	second.Members = db.Teams[0].Members
+	second.Metrics = []Metric{{ID: "metric-3", Name: "Calls", Direction: "gte", Values: map[string]float64{}}}
+	db.Teams = append(db.Teams, second)
+	if err := s.importDatabase(db, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.update(func(current *Database) error {
+		metrics := current.Teams[0].Metrics
+		metrics[0], metrics[1] = metrics[1], metrics[0]
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := openStore(databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.close()
+	got := snapshotForTest(t, reopened)
+	if got.Teams[0].Metrics[0].ID != "metric-2" || got.Teams[0].Metrics[1].ID != "metric-id" {
+		t.Fatalf("reordered metrics not persisted: %+v", got.Teams[0].Metrics)
+	}
+	if len(got.Teams[1].Metrics) != 1 || got.Teams[1].Metrics[0].ID != "metric-3" {
+		t.Fatalf("other team's metrics changed: %+v", got.Teams[1].Metrics)
+	}
+	if got.Teams[0].Meetings[0].Snapshot.Metrics[0].ID != "metric-id" {
+		t.Fatal("reordering changed the historical snapshot")
+	}
+}
+
 func TestPostgresRollbackAndConcurrentVersions(t *testing.T) {
 	s, databaseURL := testStore(t)
 	before := snapshotForTest(t, s)
